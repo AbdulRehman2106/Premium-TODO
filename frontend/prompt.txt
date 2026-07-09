@@ -1,0 +1,65 @@
+# Frontend Homepage Prompt: Master Your Momentum (Full Update)
+
+## Project Vision
+A cinematic, AI-powered productivity suite reimagined in a high-fidelity 3D workspace. The design must feel "premium," "futuristic," and "physically immersive," utilizing advanced web technologies to create a sense of momentum and flow.
+
+## Core Tech Stack
+- **Framework:** Next.js 16+, React 19 (App Router)
+- **Styling:** Tailwind CSS 4, Glassmorphism, Mesh Gradients, Custom CSS Variables
+- **Animations:** Framer Motion (useScroll, AnimatePresence), GSAP
+- **3D Rendering:** React Three Fiber, Three.js (Float, TorusKnot, Environment)
+- **State/Data:** Zustand, React Query, next-themes
+
+## Visual Identity & Theme System
+- **Global Themes:** 7+ Neon-base themes (Neon Tech, Electric Sunset, Cyber Emerald, Frost Nova, Cyberpunk, Midnight, Glassmorphism).
+- **Core Aesthetic:** 
+  - Dark deep backgrounds (`hsl(210, 30%, 12%)`) with aggressive Neon Shadows.
+  - Metallic "Chrome" textures for typography and UI borders.
+  - Multi-tone gradients (`from-primary via-secondary to-accent`).
+  - Text-glow and mesh-gradient highlights.
+- **Dynamic Styling:** Custom CSS variables (`--theme-primary`, `--theme-background`, etc.) mapped to each theme for real-time visual updates.
+
+## Homepage Components & Features
+
+### 1. Futuristic Navbar
+- **Branding:** "PREMIUM TODO" in chrome and multi-tone glowing text.
+- **Theme Dropdown:** Floating glass panel with theme previews and vibrant icons.
+- **Action:** Gradient "Login" button with hover scaling and shadow glow.
+- **Behavior:** Fixed top with `backdrop-blur-2xl` and `shadow-glass`.
+
+### 2. Cinematic 3D Hero
+- **Heading:** "Master Your Momentum" (Uppercase, Italic, Chrome/Glow effects).
+- **Interactive Background:** 3D Canvas with `Hero3DContent` and `OrbitControls`.
+- **CTA:** "Launch Workspace" button with vibrant gradient and hover glow.
+- **Tagline:** "Adaptive 3D Productivity — Synchronize with your cognitive rhythm."
+
+### 3. Immersive Showcase Section
+- **Visual Architecture:** 3D entities (TorusKnot) in zero-gravity with `Float` physics.
+- **Interactive Canvas:** Real-time rendering with `Environment` and `ContactShadows`.
+- **Content:** Highlights "Immersive Workspace" and physical task interaction.
+
+### 4. Workflow Section ("The Process")
+- **Visual Nodes:** Cinematic sequence (Capture Instantly -> Visualize in 3D -> Focus & Execute).
+- **Icons:** Lucide icons in custom gradient containers with `group-hover` rotations.
+- **Layout:** Three-column grid with a subtle connecting gradient line.
+
+### 5. AI Terminal Showcase
+- **Interface:** Retro-futuristic AI Terminal (`AI_Terminal_v1.0`) with real-time typing effects.
+- **Telemetry:** Dynamic progress bars for "3D Mesh Processing" and "Neural Weight Update."
+- **Capabilities:** Displays real-time NLP parsing and 3D mesh updates.
+
+### 6. AI Insights Teaser
+- **Contextual UI:** Predictive insight card ("morning productivity spike detected").
+- **Visuals:** Pulsing `blur-xl` background glow and `Bot` icon with suggestion logic.
+
+### 7. Features Grid & Global Footer
+- **Features:** Dynamic 3D Card Physics, Real-time NLP Parsing, Multi-Theme Ecosystem.
+- **Footer:** Col-span grid with branding, social icons (LinkedIn, Mail, Globe, MessageSquare), and platform links (Neural Engine, Cloud Sync).
+- **Signature:** "Built by Intelligence // Powered by 3D Core" watermark.
+
+### 8. Sidebars & Helpers
+- **ChatSidebar:** Floating AI assistant with smooth reveal.
+- **ThemeInitializer:** Syncs theme from `localStorage` before interaction.
+
+## Key Phrases for AI Generation
+"Ultra-realistic 3D web interface, cinematic lighting, futuristic productivity experience, glassmorphism UI, React Three Fiber hero section, Master Your Momentum productivity app, dark aesthetic, neon shadows, chrome typography, multi-tone glowing gradients."

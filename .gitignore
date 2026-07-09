@@ -1,0 +1,14 @@
+.env*
+node_modules/
+.next/
+demo/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+*.tsbuildinfo
+*.log
+*.tmp
+neural_volatile.db
+uploads/
+backend/.next/

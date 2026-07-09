@@ -1,0 +1,227 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-space-grotesk), system-ui, sans-serif;
+  --font-display: var(--font-orbitron), sans-serif;
+  
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  
+  --color-primary: var(--primary);
+  --color-secondary: var(--secondary);
+  --color-accent: var(--accent);
+  --color-glass: rgba(255, 255, 255, 0.05);
+  
+  --shadow-glass: 0 4px 16px 0 rgba(0, 0, 0, 0.2);
+  --shadow-neon: var(--neon-shadow);
+  
+  --radius-xl: 1rem;
+  --radius-2xl: 1.5rem;
+}
+
+:root {
+  --background: #000000;
+  --foreground: #ffffff;
+  --primary: #00eeff;
+  --secondary: #ff00c8;
+  --accent: #00eeff;
+  --neon-shadow: 0 0 5px #00eeff, 0 0 10px #00eeff, 0 0 20px #00eeff;
+  --gradient-text: linear-gradient(to right, #00eeff, #ff00c8, #00eeff);
+}
+
+/* Neon Tech Base Style applied to all cinematic themes */
+
+[data-theme='sunset'] {
+  --background: #050005;
+  --foreground: #ffffff;
+  --theme-card: #150015;
+  --primary: #FF0080;
+  --secondary: #7928CA;
+  --accent: #FF4D4D;
+  --neon-shadow: 0 0 10px #FF0080, 0 0 20px #7928CA;
+  --gradient-text: linear-gradient(to right, #FF0080, #7928CA, #FF4D4D, #FF0080);
+}
+
+[data-theme='emerald'] {
+  --background: #000500;
+  --foreground: #ffffff;
+  --theme-card: #001000;
+  --primary: #00FF41;
+  --secondary: #008F11;
+  --accent: #00FF41;
+  --neon-shadow: 0 0 10px #00FF41, 0 0 20px #008F11;
+  --gradient-text: linear-gradient(to right, #00FF41, #008F11, #00FF41, #FFFFFF);
+}
+
+[data-theme='frost'] {
+  --background: #00050A;
+  --foreground: #FFFFFF;
+  --theme-card: #001020;
+  --primary: #00D2FF;
+  --secondary: #001F3F;
+  --accent: #FFFFFF;
+  --neon-shadow: 0 0 10px #00D2FF, 0 0 20px #FFFFFF;
+  --gradient-text: linear-gradient(to right, #00D2FF, #FFFFFF, #00D2FF, #0070F3);
+}
+
+[data-theme='neon'] {
+  --background: #000000;
+  --foreground: #ffffff;
+  --theme-card: #1a1a1a;
+  --primary: #00eeff;
+  --secondary: #ff00c8;
+  --accent: #00eeff;
+  --neon-shadow: 0 0 10px #00eeff, 0 0 20px #ff00c8, 0 0 30px #00eeff;
+  --gradient-text: linear-gradient(to right, #00eeff, #ff00c8, #00eeff, #FFFFFF);
+}
+
+[data-theme='cyberpunk'] {
+  --background: #0A0015;
+  --foreground: #FFFFFF;
+  --primary: #FCEE09;
+  --secondary: #00FF9F;
+  --accent: #FF003C;
+  --neon-shadow: 0 0 10px #FCEE09, 0 0 20px #FF003C; 
+  --gradient-text: linear-gradient(to right, #FCEE09, #00FF9F, #FF003C, #05D9E8);
+}
+
+[data-theme='midnight'] {
+  --background: #020205;
+  --foreground: #E0E6ED;
+  --primary: #BB86FC;
+  --secondary: #03DAC6;
+  --accent: #CF6679;
+  --neon-shadow: 0 0 10px #BB86FC, 0 0 20px #03DAC6;
+  --gradient-text: linear-gradient(to right, #BB86FC, #03DAC6, #CF6679, #BB86FC);
+}
+
+[data-theme='multi-color'] {
+  --background: #050505;
+  --foreground: #ffffff;
+  --theme-card: #101010;
+  --primary: #FF007F;
+  --secondary: #00D2FF;
+  --accent: #00F5A0;
+  --neon-shadow: 0 0 10px #FF007F, 0 0 20px #00D2FF;
+  --gradient-text: linear-gradient(90deg, #FF007F 0%, #007BFF 25%, #00D2FF 50%, #00F5A0 75%, #FACC15 100%);
+}
+
+[data-theme='glass'] {
+  --background: rgba(0, 0, 0, 0.8);
+  --foreground: #ffffff;
+  --theme-card: rgba(255, 255, 255, 0.05);
+  --primary: #6366f1;
+  --secondary: #a5b4fc;
+  --accent: #ffffff;
+  --neon-shadow: 0 0 15px rgba(99, 102, 241, 0.5);
+  --gradient-text: linear-gradient(to right, #6366f1, #a5b4fc, #ffffff);
+}
+
+[data-theme='dark'] {
+  --background: #218 86% 11%;
+  --foreground: #206 33% 94%;
+  --theme-card: #1e293b;
+  --primary: #242 78% 67%;
+  --secondary: #214 20% 27%;
+  --accent: #f9fafb;
+}
+
+[data-theme='black'] {
+  --background: #000000;
+  --foreground: #fafafa;
+  --theme-card: #121212;
+  --primary: #ffffff;
+  --secondary: #262626;
+  --accent: #fafafa;
+}
+
+@layer base {
+  body {
+    @apply bg-background text-foreground transition-colors duration-500;
+  }
+}
+
+.glass-panel {
+  @apply bg-white/5 backdrop-blur-xl border border-white/10 shadow-glass;
+}
+
+/* Multi-color Glow Button Effect */
+.glow-button {
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
+}
+
+.glow-button::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  background: var(--btn-gradient, inherit);
+  filter: blur(25px) saturate(200%) brightness(1.5);
+  opacity: 1;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  transition: all 0.4s ease;
+  mix-blend-mode: screen;
+}
+
+.glow-button:hover::before {
+  opacity: 1;
+  filter: blur(35px) saturate(250%) brightness(2);
+  inset: -10px;
+}
+
+.glow-button:hover {
+  transform: translateY(-2px);
+}
+
+/* Chrome / Metallic Texture Effect */
+.text-chrome {
+  background: linear-gradient(
+    to bottom,
+    #ffffff 0%,
+    #f0f0f0 45%,
+    #707070 50%,
+    #404040 55%,
+    #ffffff 100%
+  );
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,0.8)) brightness(1.2);
+}
+
+/* Neon Glow Effect */
+.text-glow {
+  filter: drop-shadow(0 0 10px var(--primary)) drop-shadow(0 0 20px var(--secondary));
+}
+
+/* Multi-Tone Gradient (More than 2 colors) */
+.text-multi-tone {
+  background: var(--gradient-text);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.text-gradient {
+  background: var(--gradient-text);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.1));
+}
+
+/* Custom Scrollbar for Cinematic Feel */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.1);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--primary);
+  border-radius: 10px;
+  box-shadow: var(--neon-shadow);
+}

@@ -1,0 +1,25 @@
+Overall application ka main text aur theme color change hone ka logic in 3 main jagaho par hai:
+
+1. app/globals.css (Variable Definitions):
+   Yahan har theme (neon, sunset, cyberpunk, etc.) ke liye CSS variables define kiye gaye hain.
+   - --foreground: Main text ka color.
+   - --background: Screen ka background color.
+   - --primary, --secondary: Highlights, buttons aur effects ke colors.
+   - --gradient-text: Gradients ke liye logic.
+   
+   Jab aap theme switch karte hain, toh [data-theme='theme-name'] selector ke zariye in variables ki values update ho jati hain.
+
+2. Tailwind Config/globals.css (@theme block):
+   In CSS variables ko Tailwind utility classes ke sath map kiya gaya hai:
+   - text-foreground: Yeh var(--foreground) ko use karta hai.
+   - bg-background: Yeh var(--background) ko use karta hai.
+   - text-primary: Yeh var(--primary) ko use karta hai.
+
+3. app/layout.tsx (Global Application):
+   Body tag me default classes set hain jo poore app par apply hoti hain:
+   <body className="... bg-background text-foreground ...">
+   Is wajah se poore application ka main text aur background color theme ke mutabiq automatic change hota hai.
+
+Theme Switch Process:
+- components/Navbar.tsx: Theme dropdown se jab aap koi option select karte hain, toh document.documentElement par 'data-theme' attribute set ho jata hai.
+- globals.css: CSS automatically naye theme ke variables load kar leti hai, jis se bina page refresh kiye sab kuch change ho jata hai.

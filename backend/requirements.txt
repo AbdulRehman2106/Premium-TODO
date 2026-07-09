@@ -1,0 +1,10 @@
+fastapi
+sqlmodel
+psycopg2-binary
+uvicorn
+python-jose[cryptography]
+passlib[bcrypt]
+python-multipart
+python-dotenv
+alembic
+google-genai[aiohttp]
