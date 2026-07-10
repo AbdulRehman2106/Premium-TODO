@@ -37,7 +37,7 @@ export default function RootLayout({
         <ThemeInitializer />
       </head>
       <body className={`${spaceGrotesk.variable} ${orbitron.variable} min-h-screen text-foreground antialiased font-sans`}>
-        <ThemeProvider attribute="data-theme" defaultTheme="sunset" enableSystem={false}>
+        <ThemeProvider attribute="data-theme" defaultTheme="multi-color" enableSystem={false}>
           <ClientGlobalBackground />
           <Navbar />
           <CustomCursor />
