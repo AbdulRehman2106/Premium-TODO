@@ -1,0 +1,77 @@
+
+> frontend@0.1.0 dev
+> concurrently "next dev" "cd ../backend && python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+
+[1] INFO:     Will watch for changes in these directories: ['C:\\PROJECTS\\TODO_WEBSITE\\backend']
+[1] INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+[1] INFO:     Started reloader process [4732] using WatchFiles
+[0] ▲ Next.js 16.2.6 (Turbopack)
+[0] - Local:         http://localhost:3000
+[0] - Network:       http://192.168.1.9:3000
+[0] ✓ Ready in 1897ms
+[0] 
+[0] ○ Compiling / ...
+[1] Both GOOGLE_API_KEY and GEMINI_API_KEY are set. Using GOOGLE_API_KEY.
+[1] INFO:     Started server process [12956]
+[1] INFO:     Waiting for application startup.
+[1] INFO:     Application startup complete.
+[0]  GET / 200 in 17.2s (next.js: 14.9s, application-code: 2.4s)
+[0]  GET / 200 in 7.1s (next.js: 4.9s, application-code: 2.2s)
+[0] [browser] Please ensure that the container has a non-static position, like 'relative', 'fixed', or 'absolute' to ensure scroll offset is calculated correctly. (<anonymous>)
+[0] [browser] THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.
+[0] [browser] THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.
+[0] [browser] THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.
+[1] WARNING:  WatchFiles detected changes in 'app\ai_service.py'. Reloading...
+[1]  
+[0]  GET /dashboard 200 in 12.3s (next.js: 8.8s, application-code: 3.5s)
+[0]  GET /dashboard/analytics 200 in 3.6s (next.js: 2.1s, application-code: 1474ms)
+[0] [browser] THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.
+[0]  GET /dashboard/analytics 200 in 1299ms (next.js: 104ms, application-code: 1194ms)
+[0]  GET /dashboard/ai-history 200 in 3.0s (next.js: 2.4s, application-code: 580ms)
+[0]  GET / 200 in 1235ms (next.js: 146ms, application-code: 1089ms)
+[0]  GET /ICON.SVVG 404 in 1384ms (next.js: 993ms, application-code: 391ms)
+[0] [browser] THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.
+[0]  GET /ICON.SVG 404 in 393ms (next.js: 26ms, application-code: 367ms)
+[0] [browser] THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.
+[0] [browser] THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.
+[0] [browser] THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.
+[0] [browser] Please ensure that the container has a non-static position, like 'relative', 'fixed', or 'absolute' to ensure scroll offset is calculated correctly. (<anonymous>)
+[0] [browser] THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.
+[0] [browser] THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.
+[0] [browser] THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.
+[0]  GET /dashboard 200 in 1337ms (next.js: 113ms, application-code: 1223ms)
+[0] [browser] THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.
+[0]  GET /dashboard/analytics 200 in 1273ms (next.js: 100ms, application-code: 1173ms)
+[0]  GET /dashboard/analytics 200 in 588ms (next.js: 136ms, application-code: 452ms)
+[0]  GET /dashboard/analytics 200 in 12.5s (next.js: 7.1s, application-code: 5.3s)
+[0]  GET /dashboard/analytics 200 in 2.8s (next.js: 530ms, application-code: 2.2s)
+[0]  GET /dashboard/analytics 200 in 25.0s (next.js: 178ms, application-code: 24.9s)
+[0]  GET /dashboard/analytics 200 in 25.1s (next.js: 447ms, application-code: 24.6s)
+[0]  GET /dashboard/analytics 200 in 25.0s (next.js: 637ms, application-code: 24.4s)
+[0]  GET /dashboard/analytics 200 in 25.2s (next.js: 918ms, application-code: 24.3s)
+[0]  GET /dashboard/analytics 200 in 560ms (next.js: 40ms, application-code: 519ms)
+[0]  GET /dashboard/analytics 200 in 814ms (next.js: 651ms, application-code: 164ms)
+[0]  GET /dashboard/analytics 200 in 805ms (next.js: 484ms, application-code: 321ms)
+[0]  GET /dashboard/analytics 200 in 808ms (next.js: 313ms, application-code: 495ms)
+[0]  GET /dashboard/analytics 200 in 819ms (next.js: 41ms, application-code: 778ms)
+[0]  GET /dashboard/analytics 200 in 172ms (next.js: 13ms, application-code: 159ms)
+[0]  GET /dashboard/analytics 200 in 25.6s (next.js: 28ms, application-code: 25.5s)
+[0] [browser] THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.
+[0] [browser] THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.
+[0] ✓ Compiled in 1505ms
+[0]  GET /dashboard/analytics 200 in 4.2s (next.js: 1961ms, application-code: 2.3s)
+[0]  GET /dashboard/analytics 200 in 1538ms (next.js: 25ms, application-code: 1514ms)
+[0]  GET /dashboard/analytics 200 in 1299ms (next.js: 301ms, application-code: 998ms)
+[0]  GET /dashboard/analytics 200 in 1309ms (next.js: 40ms, application-code: 1269ms)
+[0]  GET /dashboard/analytics 200 in 1294ms (next.js: 751ms, application-code: 544ms)
+[0]  GET /dashboard/analytics 200 in 1302ms (next.js: 548ms, application-code: 754ms)
+[0]  GET /dashboard/analytics 200 in 1107ms (next.js: 23ms, application-code: 1084ms)
+[0]  GET /dashboard/analytics 200 in 953ms (next.js: 14ms, application-code: 939ms)
+[0]  GET /dashboard/analytics 200 in 785ms (next.js: 27ms, application-code: 758ms)
+[0]  GET /dashboard/analytics 200 in 787ms (next.js: 396ms, application-code: 391ms)
+[0]  GET /dashboard/analytics 200 in 797ms (next.js: 183ms, application-code: 614ms)
+[0]  GET /dashboard/analytics 200 in 799ms (next.js: 530ms, application-code: 270ms)
+[0]  GET /dashboard/analytics 200 in 6.5s (next.js: 19ms, application-code: 6.5s)
+[0] [browser] THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.
+[0] [browser] THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.
+[1] cd ../backend && python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload exited with code 4294967295
