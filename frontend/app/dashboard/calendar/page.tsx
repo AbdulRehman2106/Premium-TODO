@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, CalendarDays } from "lucide-react";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isToday, isSameDay, addMonths, subMonths } from "date-fns";
 import { cn } from "@/lib/utils";
 import { useTaskStore } from "@/stores/taskStore";
+import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
+import { GenericEmptyState } from "@/components/shared/GenericEmptyState";
 
 export default function CalendarPage() {
   const { tasks } = useTaskStore();
@@ -20,9 +22,16 @@ export default function CalendarPage() {
   const handleNextMonth = () => setCurrentMonth(addMonths(currentMonth, 1));
   const handleToday = () => setCurrentMonth(new Date());
 
-  return (
-    <div className="space-y-8">
-      <div className="flex items-center justify-between flex-wrap gap-4">
+  const content = tasks.length === 0 ? (
+    <GenericEmptyState
+      icon={<CalendarDays className="h-8 w-8 text-primary/50" />}
+      title="No tasks on your calendar"
+      description="Tasks with dates will appear here on their due dates."
+      fullPage
+    />
+  ) : (
+    <>
+    <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
           <h2 className="text-3xl font-bold tracking-tight">Calendar</h2>
           <p className="text-muted-foreground uppercase text-[10px] font-bold tracking-[0.3em] mt-2">
@@ -103,6 +112,8 @@ export default function CalendarPage() {
           })}
         </div>
       </Card>
-    </div>
+    </>
   );
+
+  return <ErrorBoundary>{content}</ErrorBoundary>;
 }

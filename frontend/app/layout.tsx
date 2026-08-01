@@ -37,6 +37,9 @@ export default function RootLayout({
         <ThemeInitializer />
       </head>
       <body className={`${spaceGrotesk.variable} ${orbitron.variable} min-h-screen text-foreground antialiased font-sans`}>
+        <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[9999] focus:px-4 focus:py-2 focus:bg-primary focus:text-primary-foreground focus:rounded-xl focus:text-sm focus:font-bold">
+          Skip to content
+        </a>
         <ThemeProvider attribute="data-theme" defaultTheme="multi-color" enableSystem={false}>
           <ClientGlobalBackground />
           <Navbar />

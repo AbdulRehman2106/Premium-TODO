@@ -1,10 +1,12 @@
 import hashlib
+import json
 from typing import Optional, List
 from uuid import UUID, uuid4
 from sqlmodel import SQLModel, Field, Relationship, Column, Index
 from sqlalchemy import ARRAY, String as SAString
 from enum import Enum
 from datetime import datetime, timezone
+from pydantic import field_validator, field_serializer
 
 class StatusEnum(str, Enum):
     todo = "todo"
@@ -46,12 +48,38 @@ class TaskBase(SQLModel):
     time: str
     recurrence: str = Field(default="none")
     reminder_time: int = Field(default=5)
-    tags: Optional[str] = Field(default=None)  # JSON-stringified array
+    tags: Optional[str] = Field(default=None)  # stored as JSON-stringified array
+    project_id: Optional[UUID] = Field(default=None, foreign_key="project.id", index=True)
+
+    @field_validator("tags", mode="before")
+    @classmethod
+    def _tags_to_json_str(cls, v):
+        """Accept both string[] (API) and JSON string (DB reload) — store as string."""
+        if v is None or isinstance(v, str):
+            return v
+        try:
+            return json.dumps(list(v))
+        except (TypeError, ValueError):
+            return v
+
+    @field_serializer("tags")
+    def _tags_from_json_str(self, v):
+        """Emit tags as a list in API responses (frontend expects string[])."""
+        if not v:
+            return None
+        if isinstance(v, list):
+            return v
+        try:
+            parsed = json.loads(v)
+            return parsed if isinstance(parsed, list) else [v]
+        except (TypeError, ValueError):
+            return [v] if v else None
 
 class Task(TaskBase, table=True):
     id: UUID = Field(default_factory=uuid4, primary_key=True)
     user_id: UUID = Field(foreign_key="user.id", index=True, ondelete="CASCADE")
     user: User = Relationship(back_populates="tasks")
+    project: Optional["Project"] = Relationship(back_populates="tasks")
     __table_args__ = (Index("idx_task_user_status", "user_id", "status"),)
 
 class ChatSession(SQLModel, table=True):
@@ -72,6 +100,7 @@ class Project(ProjectBase, table=True):
     id: UUID = Field(default_factory=uuid4, primary_key=True)
     user_id: UUID = Field(foreign_key="user.id", index=True, ondelete="CASCADE")
     user: User = Relationship(back_populates="projects")
+    tasks: List["Task"] = Relationship(back_populates="project")
 
 class ChatMessage(SQLModel, table=True):
     id: UUID = Field(default_factory=uuid4, primary_key=True)
@@ -135,6 +164,20 @@ class TokenBlacklist(SQLModel, table=True):
     expires_at: datetime
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
 
+class TaskComment(SQLModel, table=True):
+    id: UUID = Field(default_factory=uuid4, primary_key=True)
+    task_id: UUID = Field(foreign_key="task.id", index=True, ondelete="CASCADE")
+    user_id: UUID = Field(foreign_key="user.id", index=True)
+    content: str
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+
+class RateLimitEntry(SQLModel, table=True):
+    """Tracks API key rate limits — one row per request within the window."""
+    id: UUID = Field(default_factory=uuid4, primary_key=True)
+    key_hash: str = Field(index=True)
+    window_start: datetime = Field(index=True)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+
 class ProjectCreate(ProjectBase):
     pass
 
@@ -185,6 +228,7 @@ class TaskUpdate(SQLModel):
     recurrence: Optional[str] = None
     reminder_time: Optional[int] = None
     tags: Optional[str] = None
+    project_id: Optional[UUID] = None
 
 class AIChatRequest(SQLModel):
     message: str

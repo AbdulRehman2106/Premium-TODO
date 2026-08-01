@@ -4,28 +4,51 @@ from fastapi import APIRouter, Depends, HTTPException, Header, UploadFile, File
 from sqlmodel import Session, select
 from typing import List
 from uuid import UUID
+from datetime import datetime, timedelta, timezone
 
 from ..database import get_session
-from ..models import User, ApiKey, Task, TaskCreate
+from ..models import User, ApiKey, Task, TaskCreate, RateLimitEntry
 from ..auth import get_current_user as auth_get_current_user
+from ..pagination import pagination_params, Pagination
 
 router = APIRouter(tags=["api"])
 
 UPLOAD_DIR = "uploads"
 
-_api_rate_limit_store: dict[str, list[float]] = {}
 _API_RATE_LIMIT = 100
 _API_RATE_WINDOW = 60
 
 
-def _check_rate_limit(key_hash: str):
-    now = time.time()
-    records = _api_rate_limit_store.get(key_hash, [])
-    records = [t for t in records if now - t < _API_RATE_WINDOW]
-    if len(records) >= _API_RATE_LIMIT:
-        raise HTTPException(status_code=429, detail=f"Rate limit exceeded. Max {_API_RATE_LIMIT} requests per {_API_RATE_WINDOW}s.")
-    records.append(now)
-    _api_rate_limit_store[key_hash] = records
+def _check_rate_limit(key_hash: str, session: Session):
+    """Check API key rate limit using DB entries. Cleans stale rows."""
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    window_start = now - timedelta(seconds=_API_RATE_WINDOW)
+
+    # Clean stale entries for this key
+    stale = session.exec(
+        select(RateLimitEntry).where(
+            RateLimitEntry.key_hash == key_hash,
+            RateLimitEntry.window_start < window_start,
+        )
+    ).all()
+    for s in stale:
+        session.delete(s)
+
+    # Count requests in current window
+    count = session.exec(
+        select(RateLimitEntry).where(
+            RateLimitEntry.key_hash == key_hash,
+            RateLimitEntry.window_start >= window_start,
+        )
+    ).all()
+    if len(count) >= _API_RATE_LIMIT:
+        raise HTTPException(
+            status_code=429,
+            detail=f"Rate limit exceeded. Max {_API_RATE_LIMIT} requests per {_API_RATE_WINDOW}s.",
+        )
+
+    session.add(RateLimitEntry(key_hash=key_hash, window_start=now))
+    session.commit()
 
 
 async def get_api_key_user(
@@ -41,7 +64,7 @@ async def get_api_key_user(
     user = session.get(User, key_row.user_id)
     if not user:
         raise HTTPException(status_code=401, detail="API key owner not found")
-    _check_rate_limit(key_hash)
+    _check_rate_limit(key_hash, session)
     return user
 
 
@@ -99,8 +122,17 @@ def delete_api_key(key_id: UUID, current_user: User = Depends(auth_get_current_u
 # ─── Public API (API-key protected) ─────────────────────────────
 
 @router.get("/api/v1/tasks")
-def public_list_tasks(current_user: User = Depends(get_api_key_user), session: Session = Depends(get_session)):
-    return session.exec(select(Task).where(Task.user_id == current_user.id)).all()
+def public_list_tasks(
+    current_user: User = Depends(get_api_key_user),
+    session: Session = Depends(get_session),
+    pagination: Pagination = Depends(pagination_params),
+):
+    return session.exec(
+        select(Task)
+        .where(Task.user_id == current_user.id)
+        .offset(pagination.skip)
+        .limit(pagination.limit)
+    ).all()
 
 
 @router.post("/api/v1/tasks")

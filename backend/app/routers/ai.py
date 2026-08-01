@@ -12,14 +12,23 @@ from ..models import (
 )
 from ..auth import get_current_user as auth_get_current_user
 from ..services import ai_service
+from ..pagination import pagination_params, Pagination
 
 router = APIRouter(tags=["ai"])
 
 
 @router.get("/ai/sessions/", response_model=List[ChatSessionPublic])
-def list_sessions(current_user: User = Depends(auth_get_current_user), session: Session = Depends(get_session)):
+def list_sessions(
+    current_user: User = Depends(auth_get_current_user),
+    session: Session = Depends(get_session),
+    pagination: Pagination = Depends(pagination_params),
+):
     return session.exec(
-        select(ChatSession).where(ChatSession.user_id == current_user.id).order_by(ChatSession.created_at.desc())
+        select(ChatSession)
+        .where(ChatSession.user_id == current_user.id)
+        .order_by(ChatSession.created_at.desc())
+        .offset(pagination.skip)
+        .limit(pagination.limit)
     ).all()
 
 
@@ -108,7 +117,11 @@ async def ai_chat(
                 elif action_type == "update_task":
                     ident = payload.get("identifier")
                     new_status = payload.get("status")
-                    db_task = session.exec(select(Task).where((Task.id == ident) | (Task.title == ident))).first()
+                    try:
+                        task_uuid = UUID(ident) if ident else None
+                    except (ValueError, TypeError):
+                        return "Invalid task identifier. Must be a valid UUID."
+                    db_task = session.get(Task, task_uuid)
                     if db_task and db_task.user_id == current_user.id:
                         db_task.status = new_status
                         session.add(db_task)
@@ -117,7 +130,11 @@ async def ai_chat(
                     return "Task identification failure. Target not found."
                 elif action_type == "delete_task":
                     ident = payload.get("identifier")
-                    db_task = session.exec(select(Task).where((Task.id == ident) | (Task.title == ident))).first()
+                    try:
+                        task_uuid = UUID(ident) if ident else None
+                    except (ValueError, TypeError):
+                        return "Invalid task identifier. Must be a valid UUID."
+                    db_task = session.get(Task, task_uuid)
                     if db_task and db_task.user_id == current_user.id:
                         session.delete(db_task)
                         session.commit()
@@ -156,3 +173,93 @@ async def ai_analyze(request: AIAnalyzeRequest, current_user: User = Depends(aut
     if "AI Service Error" in response:
         raise HTTPException(status_code=500, detail=response)
     return {"analysis": response}
+
+
+@router.get("/ai/daily-digest")
+async def ai_daily_digest(
+    current_user: User = Depends(auth_get_current_user),
+    session: Session = Depends(get_session)
+):
+    """Generate a brief daily productivity digest and smart suggestion."""
+    from datetime import date
+    from ..services import ai_service as ai_svc
+
+    today = date.today().isoformat()
+    tasks = session.exec(
+        select(Task).where(Task.user_id == current_user.id, Task.date == today)
+    ).all()
+    all_tasks = session.exec(
+        select(Task).where(Task.user_id == current_user.id)
+    ).all()
+
+    if not all_tasks:
+        return {"digest": "No tasks yet. Start by creating your first task!", "suggestion": None}
+
+    completed = len([t for t in tasks if t.status == 'done'])
+    pending = len([t for t in tasks if t.status != 'done'])
+    high_priority = len([t for t in all_tasks if t.priority in ('high', 'urgent') and t.status != 'done'])
+
+    summary = (
+        f"Today: {completed} done, {pending} remaining. "
+        f"High-priority backlog: {high_priority} tasks. "
+    )
+    try:
+        digest_prompt = f"Give a one-line productivity tip based on: {summary}"
+        suggestion = await ai_svc.get_chat_response(digest_prompt, tasks_context=summary)
+    except Exception:
+        suggestion = None
+
+    return {"digest": summary, "suggestion": suggestion}
+
+
+@router.get("/ai/prioritize")
+async def ai_prioritize(
+    current_user: User = Depends(auth_get_current_user),
+    session: Session = Depends(get_session),
+):
+    """Analyze all user tasks and return them sorted by AI urgency score."""
+    from datetime import date, datetime as dt, timezone
+    from ..services import ai_service as ai_svc
+    import json
+
+    today = date.today()
+    tasks = session.exec(select(Task).where(Task.user_id == current_user.id)).all()
+
+    scored = []
+    for t in tasks:
+        priority_map = {"urgent": 4, "high": 3, "medium": 2, "low": 1}
+        priority_score = priority_map.get(t.priority, 2)
+
+        # Overdue penalty
+        overdue = 0
+        try:
+            if t.date and t.status != "done":
+                task_date = dt.strptime(t.date, "%Y-%m-%d").date()
+                if task_date < today:
+                    days_late = (today - task_date).days
+                    overdue = min(days_late * 2, 10)
+        except ValueError:
+            pass
+
+        score = min(priority_score + overdue, 10)
+        scored.append({
+            "id": str(t.id),
+            "title": t.title,
+            "priority": t.priority,
+            "date": t.date,
+            "status": t.status,
+            "urgency_score": score,
+        })
+
+    scored.sort(key=lambda x: (-x["urgency_score"], x["date"] or ""))
+
+    # AI polish suggestion (non-blocking)
+    try:
+        task_list = "\n".join([f"- {s['title']} (score: {s['urgency_score']}/10)" for s in scored[:5]])
+        tip = await ai_svc.get_chat_response(
+            f"Give a one-line prioritization tip for these tasks:\n{task_list}"
+        )
+    except Exception:
+        tip = None
+
+    return {"tasks": scored, "tip": tip}

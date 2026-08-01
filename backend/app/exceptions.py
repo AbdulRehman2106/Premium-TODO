@@ -1,5 +1,26 @@
-import logging
+import json, logging, sys
+from datetime import datetime, timezone
 from fastapi import HTTPException, status
+
+
+class JSONFormatter(logging.Formatter):
+    """Structured JSON log formatter — emits one JSON object per line."""
+    def format(self, record: logging.LogRecord) -> str:
+        obj = {
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "level": record.levelname,
+            "logger": record.name,
+            "message": record.getMessage(),
+        }
+        if record.exc_info and record.exc_info[0]:
+            obj["exception"] = self.formatException(record.exc_info)
+        # Attach extra fields passed via extra={}
+        for key in ("request_id", "user_id", "path", "method", "duration_ms"):
+            val = getattr(record, key, None)
+            if val is not None:
+                obj[key] = val
+        return json.dumps(obj, default=str)
+
 
 # Base class for all custom neural errors
 class NeuralError(Exception):
@@ -29,13 +50,10 @@ class BusinessRuleError(NeuralError):
     status_code = status.HTTP_400_BAD_REQUEST
     detail = "Business rule violation"
 
-# Configure a module‑level logger that can be imported elsewhere
+# Configure a module‑level structured logger
 logger = logging.getLogger("neural_backend")
 if not logger.handlers:
     logger.setLevel(logging.INFO)
-    handler = logging.StreamHandler()
-    formatter = logging.Formatter(
-        "%(asctime)s | %(levelname)s | %(name)s | %(message)s"
-    )
-    handler.setFormatter(formatter)
+    handler = logging.StreamHandler(sys.stdout)
+    handler.setFormatter(JSONFormatter())
     logger.addHandler(handler)

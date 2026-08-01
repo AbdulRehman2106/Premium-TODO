@@ -1,6 +1,5 @@
 import { create } from "zustand";
 import { API_URL } from "@/lib/config";
-import { apiFetch } from "@/lib/api";
 
 const API_URL_DIRECT = API_URL; // used for non-401-safe calls (login/register where 401 is expected)
 
@@ -18,6 +17,7 @@ interface AuthState {
   isLoading: boolean;
   error: string | null;
   setToken: (token: string | null, refreshToken?: string | null) => void;
+  fetchMe: () => Promise<void>;
   login: (email: string, password: string) => Promise<boolean>;
   register: (email: string, password: string, name?: string) => Promise<boolean>;
   guestLogin: () => void;
@@ -48,7 +48,7 @@ function isTokenExpired(token: string): boolean {
 }
 
 function getInitialToken(): string | null {
-  if (typeof window === "undefined") return null;
+  if (typeof window === "undefined" || typeof localStorage === "undefined") return null;
   const stored = localStorage.getItem("neural_token");
   if (!stored) return null;
   if (isTokenExpired(stored)) {
@@ -59,12 +59,23 @@ function getInitialToken(): string | null {
 }
 
 function getInitialRefreshToken(): string | null {
-  if (typeof window === "undefined") return null;
+  if (typeof window === "undefined" || typeof localStorage === "undefined") return null;
   return localStorage.getItem("neural_refresh_token");
 }
 
+function getInitialUser(): User | null {
+  if (typeof window === "undefined" || typeof localStorage === "undefined") return null;
+  const raw = localStorage.getItem("neural_user");
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
 function getInitialGuest(): boolean {
-  if (typeof window === "undefined") return false;
+  if (typeof window === "undefined" || typeof localStorage === "undefined") return false;
   const guest = localStorage.getItem("neural_guest") === "true";
   // If there's a valid token, guest is false regardless of localStorage
   const token = localStorage.getItem("neural_token");
@@ -75,7 +86,7 @@ function getInitialGuest(): boolean {
 export const useAuthStore = create<AuthState>()((set, get) => ({
   token: getInitialToken(),
   refreshToken: getInitialRefreshToken(),
-  user: null,
+  user: getInitialUser(),
   isGuest: getInitialGuest(),
   isLoading: false,
   error: null,
@@ -97,6 +108,28 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
       }
     }
     set({ token, refreshToken: refreshToken !== undefined ? refreshToken : get().refreshToken, isGuest: false });
+    // Token changed — (re)fetch user profile so WS/user-dependent UI can rely on user.id
+    if (token) get().fetchMe();
+  },
+
+  /** Fetch the authenticated user profile from /auth/me and persist it. */
+  fetchMe: async () => {
+    const { token } = get();
+    if (!token) return;
+    try {
+      const response = await fetch(`${API_URL_DIRECT}/auth/me`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (response.ok) {
+        const me = await response.json();
+        if (typeof window !== "undefined") {
+          localStorage.setItem("neural_user", JSON.stringify(me));
+        }
+        set({ user: { id: me.id, email: me.email, name: me.full_name || me.username || undefined } });
+      }
+    } catch {
+      // Non-fatal — profile refresh is best-effort
+    }
   },
 
   guestLogin: () => {
@@ -104,6 +137,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
       localStorage.setItem("neural_guest", "true");
       localStorage.removeItem("neural_token");
       localStorage.removeItem("neural_refresh_token");
+      localStorage.removeItem("neural_user");
     }
     set({ token: null, refreshToken: null, user: null, isGuest: true });
   },
@@ -134,11 +168,13 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
           localStorage.setItem("neural_refresh_token", data.refresh_token);
         }
         localStorage.removeItem("neural_guest");
+        localStorage.removeItem("neural_user");
       }
       set({ token: data.access_token, refreshToken: data.refresh_token || null, user: { email }, isGuest: false, isLoading: false });
+      await get().fetchMe();
       return true;
-    } catch (error: any) {
-      set({ error: error.message, isLoading: false });
+    } catch (error) {
+      set({ error: error instanceof Error ? error.message : String(error), isLoading: false });
       return false;
     }
   },
@@ -159,8 +195,8 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
 
       const loginSuccess = await get().login(email, password);
       return loginSuccess;
-    } catch (error: any) {
-      set({ error: error.message, isLoading: false });
+    } catch (error) {
+      set({ error: error instanceof Error ? error.message : String(error), isLoading: false });
       return false;
     }
   },
@@ -211,6 +247,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
       localStorage.removeItem("neural_token");
       localStorage.removeItem("neural_refresh_token");
       localStorage.removeItem("neural_guest");
+      localStorage.removeItem("neural_user");
     }
     set({ token: null, refreshToken: null, user: null, isGuest: false });
   },

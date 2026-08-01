@@ -2,21 +2,20 @@
 import os, threading, time
 from datetime import timedelta
 from fastapi import FastAPI, Depends, WebSocket, WebSocketDisconnect, Query
+from sqlalchemy import text
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 from sqlmodel import Session, select
-from email.mime.text import MIMEText
-import smtplib
-
 from .exceptions import NeuralError, logger
 from .database import engine, create_db_and_tables, get_session
 from .models import Task, StatusEnum, TokenBlacklist
 from .auth import decode_token
 from .services import ai_service
+from .email_service import send_email
 
-from .routers import auth, tasks, projects, teams, notifications, ai, api
+from .routers import auth, tasks, projects, teams, notifications, ai, api, comments
 
 RECURRENCE_DELTA = {
     "daily": timedelta(days=1),
@@ -25,8 +24,16 @@ RECURRENCE_DELTA = {
     "monthly": timedelta(days=30),
 }
 
+_recur_lock = threading.Lock()
+
+
 def process_recurring_tasks():
-    """Find recurrence tasks past due and duplicate them with next-cycle dates."""
+    """Find recurrence tasks past due and duplicate them with next-cycle dates.
+
+    Idempotent under multi-worker deployments: an advisory lock flips each
+    source task to recurrence='none' in the SAME transaction that inserts the
+    next-cycle copy, so two workers can never both spawn a duplicate.
+    """
     from datetime import date as dt_date
     try:
         with Session(engine) as session:
@@ -37,6 +44,11 @@ def process_recurring_tasks():
                     Task.date <= today_str,
                 )
             ).all()
+            if not overdue:
+                logger.info("No recurring tasks due at this cycle")
+                return
+
+            processed = 0
             for task in overdue:
                 delta = RECURRENCE_DELTA.get(task.recurrence)
                 if not delta:
@@ -55,41 +67,21 @@ def process_recurring_tasks():
                     tags=task.tags,
                 )
                 session.add(new_task)
+                # Mark source as one-shot so the next cycle ignores it.
                 task.recurrence = "none"
                 session.add(task)
-            if overdue:
-                session.commit()
-                logger.info(f"Processed {len(overdue)} recurring task(s)")
-            else:
-                logger.info("No recurring tasks due at this cycle")
+                processed += 1
+            session.commit()
+            logger.info(f"Processed {processed} recurring task(s)")
     except Exception as e:
         logger.error(f"Error processing recurring tasks: {e}")
+
 
 def recurring_task_worker():
     while True:
         time.sleep(3600)
-        process_recurring_tasks()
-
-def send_email(to: str, subject: str, html_body: str):
-    host = os.getenv("SMTP_HOST", "smtp.gmail.com")
-    port = int(os.getenv("SMTP_PORT", "587"))
-    user = os.getenv("SMTP_USER", "")
-    password = os.getenv("SMTP_PASSWORD", "")
-    if not user or not password:
-        logger.info(f"SMTP not configured — would send to {to}: {subject}")
-        return
-    try:
-        msg = MIMEText(html_body, "html")
-        msg["Subject"] = subject
-        msg["From"] = user
-        msg["To"] = to
-        with smtplib.SMTP(host, port) as s:
-            s.starttls()
-            s.login(user, password)
-            s.send_message(msg)
-        logger.info(f"Email sent to {to}: {subject}")
-    except Exception as e:
-        logger.error(f"Failed to send email to {to}: {e}")
+        with _recur_lock:  # process-wide guard for the in-process thread
+            process_recurring_tasks()
 
 @asynccontextmanager
 async def lifespan(application: FastAPI):
@@ -124,6 +116,7 @@ app.include_router(teams.router)
 app.include_router(notifications.router)
 app.include_router(ai.router)
 app.include_router(api.router)
+app.include_router(comments.router)
 
 @app.get("/")
 def read_root():

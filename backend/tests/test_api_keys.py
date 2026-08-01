@@ -98,8 +98,8 @@ def test_cannot_delete_other_users_api_key(client, auth_headers, second_auth_hea
 
 def test_rate_limit(client, auth_headers, monkeypatch):
     """API key rate limiter blocks after threshold (monkeypatched to 2)."""
-    import app.main as main_module
-    monkeypatch.setattr(main_module, "_API_RATE_LIMIT", 2)
+    from app.routers import api as api_module
+    monkeypatch.setattr(api_module, "_API_RATE_LIMIT", 2)
 
     create_res = client.post("/api/v1/api-keys?name=RateLimitKey", headers=auth_headers)
     api_key = create_res.json()["key"]

@@ -50,11 +50,14 @@ function Particles({ color }: { color: string }) {
   const ref = useRef<THREE.Points>(null!);
   const COUNT = 80;
   const positions = useMemo(() => {
+    // Deterministic pseudo-random spread — avoids impure render calls.
     const p = new Float32Array(COUNT * 3);
     for (let i = 0; i < COUNT; i++) {
-      p[i * 3]     = (Math.random() - 0.5) * 8;
-      p[i * 3 + 1] = (Math.random() - 0.5) * 8;
-      p[i * 3 + 2] = (Math.random() - 0.5) * 8;
+      const seed = Math.sin(i * 12.9898) * 43758.5453;
+      const r = seed - Math.floor(seed);
+      p[i * 3]     = (r - 0.5) * 8;
+      p[i * 3 + 1] = (r * 1.7 - 0.5) * 8;
+      p[i * 3 + 2] = (r * 2.3 - 0.5) * 8;
     }
     return p;
   }, []);

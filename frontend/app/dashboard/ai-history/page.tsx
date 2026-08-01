@@ -2,10 +2,13 @@
 
 import React, { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
-import { Bot, MessageSquare, Clock, Sparkles, Loader2, Ghost } from "lucide-react";
+import { Bot, MessageSquare, Clock, Sparkles, History } from "lucide-react";
 import { useAuthStore } from "@/stores/authStore";
 import { formatDistanceToNow } from "date-fns";
 import { API_URL } from "@/lib/config";
+import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
+import { GenericEmptyState } from "@/components/shared/GenericEmptyState";
+import { DashboardSkeleton } from "@/components/shared/DashboardSkeleton";
 
 type Session = {
   id: string;
@@ -44,7 +47,7 @@ export default function AIHistoryPage() {
           const recentSessions = sessionsData.slice(0, 10);
           
           const sessionsWithMessages = await Promise.all(
-            recentSessions.map(async (s: any) => {
+            recentSessions.map(async (s: Session) => {
               try {
                 const msgRes = await fetch(`${API_URL}/ai/sessions/${s.id}`, {
                   headers: { Authorization: `Bearer ${token}` },
@@ -85,6 +88,7 @@ export default function AIHistoryPage() {
   }, [token]);
 
   return (
+    <ErrorBoundary>
     <div className="space-y-10">
       <div className="flex justify-between items-end">
         <div>
@@ -100,22 +104,14 @@ export default function AIHistoryPage() {
 
       <div className="space-y-6 max-w-4xl">
         {loading ? (
-          <div className="flex flex-col items-center justify-center py-20 space-y-4">
-            <Loader2 className="w-10 h-10 text-primary animate-spin" />
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">Accessing Neural Archives...</p>
-          </div>
+          <DashboardSkeleton count={3} />
         ) : sessions.length === 0 ? (
-          <Card className="rounded-3xl p-12 glass-panel border border-white/5 bg-white/[0.02] flex flex-col items-center justify-center text-center space-y-6">
-            <div className="w-20 h-20 rounded-full bg-white/[0.03] flex items-center justify-center">
-              <Ghost className="w-10 h-10 text-white/20" />
-            </div>
-            <div className="space-y-2">
-              <h3 className="text-xl font-bold text-white uppercase tracking-tight">No History Found</h3>
-              <p className="text-sm text-gray-500 max-w-xs mx-auto">
-                Your neural assistant is waiting for its first interaction. Start a conversation in the AI Chat.
-              </p>
-            </div>
-          </Card>
+          <GenericEmptyState
+            icon={<History className="h-8 w-8 text-primary/50" />}
+            title="No chat history"
+            description="Start a conversation with the AI assistant to see history here."
+            fullPage
+          />
         ) : (
           sessions.map((item) => (
             <Card key={item.id} className="rounded-3xl p-8 glass-panel border border-white/5 bg-white/[0.02] hover:bg-white/[0.05] transition-all group overflow-hidden relative">
@@ -144,7 +140,7 @@ export default function AIHistoryPage() {
                                <span className="text-[8px] font-black text-primary uppercase tracking-[0.3em]">Neural Insight</span>
                           </div>
                           <p className="text-sm text-gray-300 leading-relaxed italic">
-                              "{item.lastResponse}"
+                              &ldquo;{item.lastResponse}&rdquo;
                           </p>
                       </div>
                   </div>
@@ -154,5 +150,6 @@ export default function AIHistoryPage() {
         )}
       </div>
     </div>
+    </ErrorBoundary>
   );
 }

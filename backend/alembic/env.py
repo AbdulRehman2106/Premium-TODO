@@ -22,7 +22,11 @@ import os
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 from app.models import SQLModel
+from app.database import engine as app_engine
 target_metadata = SQLModel.metadata
+# Reuse the app's engine (Postgres with SQLite fallback) so `alembic upgrade head`
+# behaves exactly like `create_db_and_tables()`.
+config.set_main_option("sqlalchemy.url", str(app_engine.url))
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:

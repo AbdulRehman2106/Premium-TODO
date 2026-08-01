@@ -10,7 +10,9 @@ import { useAuthStore } from "@/stores/authStore";
 import { useTheme } from "next-themes";
 import { THEMES, type ThemeName } from "@/themes";
 import { ThemePreview3D } from "@/components/three/ThemePreview3D";
-import { LogOut, User, Mail, Shield, Key, Save, Loader2, CheckCircle, AlertCircle, Palette } from "lucide-react";
+import { LogOut, User, Mail, Shield, Key, Save, Loader2, CheckCircle, AlertCircle, Palette, Settings } from "lucide-react";
+import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
+import { GenericEmptyState } from "@/components/shared/GenericEmptyState";
 import { motion, AnimatePresence } from "framer-motion";
 import { API_URL } from "@/lib/config";
 
@@ -19,7 +21,11 @@ export default function SettingsPage() {
   const { token, logout } = useAuthStore();
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
-  useEffect(() => { setMounted(true); }, []);
+  useEffect(() => {
+    // Standard hydration guard: flips once after mount to avoid SSR mismatch.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setMounted(true);
+  }, []);
   const isGuest = !token && mounted;
 
   const [name, setName] = useState("");
@@ -32,10 +38,6 @@ export default function SettingsPage() {
   const [saving, setSaving] = useState(false);
   const [changingPwd, setChangingPwd] = useState(false);
   const [toast, setToast] = useState<{ type: "success" | "error"; message: string } | null>(null);
-
-  useEffect(() => {
-    fetchProfile();
-  }, []);
 
   useEffect(() => {
     if (toast) {
@@ -66,6 +68,11 @@ export default function SettingsPage() {
       setProfileLoading(false);
     }
   };
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect, react-hooks/exhaustive-deps
+    fetchProfile();
+  }, [token]);
 
   const saveProfile = async () => {
     if (isGuest) {
@@ -134,6 +141,19 @@ export default function SettingsPage() {
     await logout();
     router.push("/");
   };
+
+  if (isGuest) {
+    return (
+      <ErrorBoundary>
+      <GenericEmptyState
+        icon={<Settings className="h-8 w-8 text-primary/50" />}
+        title="Settings require an account"
+        description="Login to manage your profile, password, and preferences."
+        fullPage
+      />
+      </ErrorBoundary>
+    );
+  }
 
   return (
     <div className="space-y-8 relative">

@@ -15,12 +15,14 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
       const userId = String(user.id);
       wsClient.connect(userId, token);
 
-      const unsub = wsClient.on("task_update", () => {
-        fetchTasks();
-      });
+      const unsub1 = wsClient.on("task:created", () => fetchTasks());
+      const unsub2 = wsClient.on("task:updated", () => fetchTasks());
+      const unsub3 = wsClient.on("task:deleted", () => fetchTasks());
 
       return () => {
-        unsub();
+        unsub1();
+        unsub2();
+        unsub3();
         wsClient.disconnect();
       };
     } else {

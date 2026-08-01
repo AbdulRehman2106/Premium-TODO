@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { useAuthStore } from "./authStore";
 import { useGamificationStore } from "./gamificationStore";
+import { useCelebrationStore } from "./celebrationStore";
 import { API_URL } from "@/lib/config";
 import { apiFetch } from "@/lib/api";
 
@@ -16,6 +17,7 @@ export type Task = {
   reminderTime: number;
   tags: string[];
   attachments: string[];
+  projectId?: string;
 };
 
 interface TaskState {
@@ -61,6 +63,7 @@ function toSnakeCase(task: Partial<Omit<Task, 'id'>>) {
   if (task.reminderTime !== undefined) body.reminder_time = task.reminderTime;
   if (task.tags !== undefined) body.tags = task.tags;
   if (task.attachments !== undefined) body.attachments = task.attachments;
+  if (task.projectId !== undefined) body.project_id = task.projectId;
   return body;
 }
 
@@ -87,7 +90,7 @@ export const useTaskStore = create<TaskState>((set, get) => ({
   addTask: async (task) => {
     const { token, isGuest } = useAuthStore.getState();
     if (isGuest) {
-      const id = get().saveGuestTask(task);
+      get().saveGuestTask(task);
       set({ tasks: guestStorage() });
       return;
     }
@@ -136,6 +139,7 @@ export const useTaskStore = create<TaskState>((set, get) => ({
       const currentTask = get().tasks.find((t) => t.id === id);
       if (currentTask && currentTask.status !== "done") {
         useGamificationStore.getState().completeTask();
+        useCelebrationStore.getState().celebrate();
       }
     }
 

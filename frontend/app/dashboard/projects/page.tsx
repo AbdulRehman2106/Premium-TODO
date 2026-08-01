@@ -11,6 +11,9 @@ import { useAuthStore } from "@/stores/authStore";
 import dynamic from "next/dynamic";
 import { Plus, FolderKanban, MoreHorizontal, Edit3, Trash2, Palette, Loader2, Cuboid } from "lucide-react";
 import type { ProjectVizData } from "@/components/three/ProjectViz3D";
+import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
+import { GenericEmptyState } from "@/components/shared/GenericEmptyState";
+import { DashboardSkeleton } from "@/components/shared/DashboardSkeleton";
 
 const ProjectViz3D = dynamic(() => import("@/components/three/ProjectViz3D").then((m) => m.ProjectViz3D), {
   ssr: false,
@@ -48,8 +51,6 @@ export default function ProjectsPage() {
   const [saving, setSaving] = useState(false);
   const [show3d, setShow3d] = useState(false);
 
-  useEffect(() => { fetchProjects(); }, []);
-
   const fetchProjects = async () => {
     setLoading(true);
     try {
@@ -57,6 +58,9 @@ export default function ProjectsPage() {
       if (res.ok) setProjects(await res.json());
     } catch {} finally { setLoading(false); }
   };
+
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { fetchProjects(); }, []);
 
   const openNew = () => {
     setEditing(null); setName(""); setDescription(""); setStatus("active"); setColor("#6366f1"); setModalOpen(true);
@@ -93,6 +97,7 @@ export default function ProjectsPage() {
   };
 
   return (
+    <ErrorBoundary>
     <div className="space-y-8">
       <div className="flex items-center justify-between">
         <div>
@@ -118,16 +123,16 @@ export default function ProjectsPage() {
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center py-20"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>
+        <DashboardSkeleton count={3} />
       ) : projects.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-20 text-center">
-          <FolderKanban className="w-16 h-16 text-muted-foreground/30 mb-4" />
-          <p className="text-lg font-bold text-muted-foreground/50">No projects yet</p>
-          <p className="text-sm text-muted-foreground/30 mt-1">Create your first project to get started</p>
-          <Button onClick={openNew} className="mt-6 rounded-full px-6 font-bold uppercase text-[10px] tracking-widest">
-            <Plus className="w-4 h-4 mr-2" /> Create Project
-          </Button>
-        </div>
+        <GenericEmptyState
+          icon={<FolderKanban className="h-8 w-8 text-primary/50" />}
+          title="No projects yet"
+          description="Create your first project to get started."
+          actionLabel="New Project"
+          onAction={openNew}
+          fullPage
+        />
       ) : show3d ? (
         <div className="rounded-2xl overflow-hidden border border-white/10 h-[600px] bg-black/40">
           <ProjectViz3D
@@ -155,8 +160,8 @@ export default function ProjectsPage() {
                       <h3 className="text-lg font-bold">{p.name}</h3>
                     </div>
                     <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <button onClick={() => openEdit(p)} className="p-1.5 hover:bg-white/10 rounded-lg"><Edit3 className="w-3.5 h-3.5" /></button>
-                      <button onClick={() => deleteProject(p.id)} className="p-1.5 hover:bg-red-500/20 rounded-lg text-red-400"><Trash2 className="w-3.5 h-3.5" /></button>
+                      <button onClick={() => openEdit(p)} className="p-1.5 hover:bg-white/10 rounded-lg" aria-label="Edit project"><Edit3 className="w-3.5 h-3.5" /></button>
+                      <button onClick={() => deleteProject(p.id)} className="p-1.5 hover:bg-red-500/20 rounded-lg text-red-400" aria-label="Delete project"><Trash2 className="w-3.5 h-3.5" /></button>
                     </div>
                   </div>
                   {p.description && <p className="text-sm text-muted-foreground mt-3 line-clamp-2">{p.description}</p>}
@@ -205,7 +210,7 @@ export default function ProjectsPage() {
               <Label className="text-xs font-bold uppercase tracking-widest text-gray-400">Color</Label>
               <div className="flex gap-2 flex-wrap">
                 {COLORS.map((c) => (
-                  <button key={c} onClick={() => setColor(c)} className={`w-7 h-7 rounded-full transition-all ${color === c ? "ring-2 ring-white scale-110" : "hover:scale-110"}`} style={{ background: c }} />
+                  <button key={c} onClick={() => setColor(c)} className={`w-7 h-7 rounded-full transition-all ${color === c ? "ring-2 ring-white scale-110" : "hover:scale-110"}`} style={{ background: c }} aria-label={`Select color ${c}`} />
                 ))}
               </div>
             </div>
@@ -217,5 +222,6 @@ export default function ProjectsPage() {
         </DialogContent>
       </Dialog>
     </div>
+    </ErrorBoundary>
   );
 }

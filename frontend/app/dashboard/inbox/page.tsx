@@ -4,11 +4,14 @@ import { useState, useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/stores/authStore";
-import { Bell, Mail, MailOpen, Trash2, CheckCheck, Loader2, Info, AlertTriangle, CheckCircle, XCircle } from "lucide-react";
+import { Bell, Mail, MailOpen, Trash2, CheckCheck, Loader2, Info, AlertTriangle, CheckCircle, XCircle, Inbox } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { API_URL } from "@/lib/config";
 import { apiFetch } from "@/lib/api";
 import { formatDistanceToNow } from "date-fns";
+import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
+import { GenericEmptyState } from "@/components/shared/GenericEmptyState";
+import { TableSkeleton } from "@/components/shared/DashboardSkeleton";
 
 type Notification = {
   id: string;
@@ -30,14 +33,15 @@ export default function InboxPage() {
   const [loading, setLoading] = useState(true);
   const [visibleCount, setVisibleCount] = useState(NOTIFS_PER_PAGE);
 
-  useEffect(() => { fetchNotifs(); }, []);
-
   const fetchNotifs = async () => {
     try {
       const res = await apiFetch("/notifications/");
       if (res.ok) setNotifs(await res.json());
     } catch {} finally { setLoading(false); }
   };
+
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { fetchNotifs(); }, []);
 
   const markRead = async (id: string) => {
     await apiFetch(`/notifications/${id}/read`, { method: "PATCH" });
@@ -80,13 +84,14 @@ export default function InboxPage() {
       </div>
 
       {loading ? (
-        <div className="flex justify-center py-20"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>
+        <TableSkeleton rows={5} />
       ) : notifs.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-20 text-center">
-          <Mail className="w-16 h-16 text-muted-foreground/30 mb-4" />
-          <p className="text-lg font-bold text-muted-foreground/50">No notifications</p>
-          <p className="text-sm text-muted-foreground/30 mt-1">You&apos;re all caught up</p>
-        </div>
+        <GenericEmptyState
+          icon={<Inbox className="h-8 w-8 text-primary/50" />}
+          title="All caught up"
+          description="You have no notifications at this time."
+          fullPage
+        />
       ) : (
         <div className="space-y-3">
           <AnimatePresence>
@@ -120,7 +125,7 @@ export default function InboxPage() {
                           {formatDistanceToNow(new Date(n.created_at), { addSuffix: true })}
                         </p>
                       </div>
-                      <button onClick={(e) => { e.stopPropagation(); deleteNotif(n.id); }} className="p-1.5 hover:bg-red-500/20 rounded-lg text-red-400 flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <button onClick={(e) => { e.stopPropagation(); deleteNotif(n.id); }} className="p-1.5 hover:bg-red-500/20 rounded-lg text-red-400 flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" aria-label="Delete notification">
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>

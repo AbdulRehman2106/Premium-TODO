@@ -84,7 +84,7 @@ function Scene({ step, selectors }: { step: number; selectors: string[] }) {
       col[i * 3 + 2] = c.b;
     }
     return [pos, col];
-  }, [theme.accent]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [theme.accent]);  
 
   /* ---- Trail particle state ---- */
   const trail = useRef({

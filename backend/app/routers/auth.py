@@ -99,7 +99,7 @@ def register(body: RegisterRequest, session: Session = Depends(get_session)):
 
 @router.post("/auth/send-otp")
 def send_otp(email: str, purpose: str = "verify", session: Session = Depends(get_session)):
-    from ..main import send_email
+    from ..email_service import send_email
     recent = session.exec(
         select(OTP).where(OTP.email == email, OTP.purpose == purpose).order_by(OTP.created_at.desc())
     ).first()
@@ -147,11 +147,13 @@ def forgot_password(email: str, code: str, new_password: str, session: Session =
     if dt_datetime.now(timezone.utc).replace(tzinfo=None) > otp.expires_at:
         raise HTTPException(status_code=400, detail="OTP has expired")
     otp.used = True
+    session.add(otp)
     user = session.exec(select(User).where(User.email == email)).first()
     if not user:
-        raise HTTPException(status_code=404, detail="User not found")
+        # Don't reveal whether the email exists — generic success (anti-enumeration).
+        session.commit()
+        return {"status": "success", "message": "Password reset successful"}
     user.hashed_password = get_password_hash(new_password)
-    session.add(otp)
     session.add(user)
     session.commit()
     return {"status": "success", "message": "Password reset successful"}

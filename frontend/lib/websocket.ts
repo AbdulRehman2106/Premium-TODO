@@ -3,7 +3,7 @@
 import { WS_URL } from "./config";
 import { useAuthStore } from "@/stores/authStore";
 
-type WSHandler = (data: any) => void;
+type WSHandler = (data: Record<string, unknown>) => void;
 
 class WSClient {
   private ws: WebSocket | null = null;
@@ -67,7 +67,7 @@ class WSClient {
     }
   }
 
-  send(data: any) {
+  send(data: unknown) {
     if (this.ws?.readyState === WebSocket.OPEN) {
       this.ws.send(JSON.stringify(data));
     }

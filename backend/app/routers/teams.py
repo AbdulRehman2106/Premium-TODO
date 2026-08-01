@@ -7,16 +7,47 @@ from uuid import UUID
 from ..database import get_session
 from ..models import User, Team, TeamCreate, TeamUpdate, TeamMember, TeamPublic
 from ..auth import get_current_user as auth_get_current_user
+from ..pagination import pagination_params, Pagination
 
 router = APIRouter(tags=["teams"])
 
 
+def _can_access(team: Team, current_user: User, session: Session) -> bool:
+    """Owner or member? Controls read access to team data (IDOR guard)."""
+    if team.owner_id == current_user.id:
+        return True
+    member = session.exec(
+        select(TeamMember).where(
+            TeamMember.team_id == team.id,
+            TeamMember.user_id == current_user.id,
+        )
+    ).first()
+    return member is not None
+
+
 @router.get("/teams/", response_model=List[TeamPublic])
-def list_teams(current_user: User = Depends(auth_get_current_user), session: Session = Depends(get_session)):
-    owned = session.exec(select(Team).where(Team.owner_id == current_user.id)).all()
-    member_team_ids = session.exec(select(TeamMember.team_id).where(TeamMember.user_id == current_user.id)).all()
-    member_teams = session.exec(select(Team).where(Team.id.in_(member_team_ids))).all() if member_team_ids else []
-    return owned + member_teams
+def list_teams(
+    current_user: User = Depends(auth_get_current_user),
+    session: Session = Depends(get_session),
+    pagination: Pagination = Depends(pagination_params),
+):
+    # Collect team IDs the user can see (owner OR member), then paginate the union
+    # in one pass — avoids double-counting owned + member teams.
+    team_ids: set[UUID] = set(session.exec(
+        select(TeamMember.team_id).where(TeamMember.user_id == current_user.id)
+    ).all())
+    owned_ids = session.exec(
+        select(Team.id).where(Team.owner_id == current_user.id)
+    ).all()
+    team_ids.update(owned_ids)
+
+    ids = sorted(team_ids)
+    paged = ids[pagination.skip : pagination.skip + pagination.limit]
+    if not paged:
+        return []
+    return session.exec(
+        select(Team).where(Team.id.in_(paged))
+    ).all()
 
 
 @router.post("/teams/", response_model=TeamPublic)
@@ -36,6 +67,8 @@ def get_team(team_id: UUID, current_user: User = Depends(auth_get_current_user),
     team = session.get(Team, team_id)
     if not team:
         raise HTTPException(status_code=404, detail="Team not found")
+    if not _can_access(team, current_user, session):
+        raise HTTPException(status_code=403, detail="Not a member of this team")
     return team
 
 
@@ -44,6 +77,8 @@ def list_members(team_id: UUID, current_user: User = Depends(auth_get_current_us
     team = session.get(Team, team_id)
     if not team:
         raise HTTPException(status_code=404, detail="Team not found")
+    if not _can_access(team, current_user, session):
+        raise HTTPException(status_code=403, detail="Not a member of this team")
     return session.exec(select(TeamMember).where(TeamMember.team_id == team_id)).all()
 
 

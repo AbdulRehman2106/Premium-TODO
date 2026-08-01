@@ -7,14 +7,23 @@ from uuid import UUID
 from ..database import get_session
 from ..models import User, Notification
 from ..auth import get_current_user as auth_get_current_user
+from ..pagination import pagination_params, Pagination
 
 router = APIRouter(tags=["notifications"])
 
 
 @router.get("/notifications/", response_model=List[Notification])
-def list_notifications(current_user: User = Depends(auth_get_current_user), session: Session = Depends(get_session)):
+def list_notifications(
+    current_user: User = Depends(auth_get_current_user),
+    session: Session = Depends(get_session),
+    pagination: Pagination = Depends(pagination_params),
+):
     return session.exec(
-        select(Notification).where(Notification.user_id == current_user.id).order_by(Notification.created_at.desc())
+        select(Notification)
+        .where(Notification.user_id == current_user.id)
+        .order_by(Notification.created_at.desc())
+        .offset(pagination.skip)
+        .limit(pagination.limit)
     ).all()
 
 

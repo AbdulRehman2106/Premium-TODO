@@ -47,3 +47,14 @@ __pycache__/
 
 # temp / no-need
 .no-need/
+*.tmp.*
+*.log
+uploads/
+
+# local tooling (not part of the app)
+.agents/
+.codex/
+
+# playwright artifacts
+playwright-report/
+test-results/

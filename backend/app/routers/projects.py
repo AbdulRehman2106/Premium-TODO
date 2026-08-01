@@ -7,13 +7,23 @@ from uuid import UUID
 from ..database import get_session
 from ..models import User, Project, ProjectCreate, ProjectUpdate
 from ..auth import get_current_user as auth_get_current_user
+from ..pagination import pagination_params, Pagination
 
 router = APIRouter(tags=["projects"])
 
 
 @router.get("/projects/", response_model=List[Project])
-def read_projects(current_user: User = Depends(auth_get_current_user), session: Session = Depends(get_session)):
-    return session.exec(select(Project).where(Project.user_id == current_user.id)).all()
+def read_projects(
+    current_user: User = Depends(auth_get_current_user),
+    session: Session = Depends(get_session),
+    pagination: Pagination = Depends(pagination_params),
+):
+    return session.exec(
+        select(Project)
+        .where(Project.user_id == current_user.id)
+        .offset(pagination.skip)
+        .limit(pagination.limit)
+    ).all()
 
 
 @router.post("/projects/", response_model=Project)

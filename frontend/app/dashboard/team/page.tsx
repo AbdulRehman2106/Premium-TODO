@@ -8,10 +8,14 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Label } from "@/components/ui/label";
 import TeamVisualization3D from "@/components/three/TeamVisualization3D";
 import { useAuthStore } from "@/stores/authStore";
-import { Plus, Users, UserPlus, Trash2, Crown, Loader2, Mail, User as UserIcon, ArrowLeft } from "lucide-react";
+import { Plus, Users, UserPlus, Trash2, Crown, Loader2, Mail, User as UserIcon, ArrowLeft, Activity } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { API_URL } from "@/lib/config";
 import { apiFetch } from "@/lib/api";
+import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
+import { GenericEmptyState } from "@/components/shared/GenericEmptyState";
+import { DashboardSkeleton } from "@/components/shared/DashboardSkeleton";
+import { ActivityFeed } from "@/features/collaboration/components/ActivityFeed";
 
 type Team = { id: string; name: string; description: string; owner_id: string };
 type TeamMember = { id: string; team_id: string; user_id: string; role: string; joined_at: string };
@@ -33,14 +37,15 @@ export default function TeamPage() {
   const [show3DViz, setShow3DViz] = useState(false);
   const [selectedMember, setSelectedMember] = useState<MemberWithUser | null>(null);
 
-  useEffect(() => { fetchTeams(); }, []);
-
   const fetchTeams = async () => {
     try {
       const res = await apiFetch("/teams/");
       if (res.ok) setTeams(await res.json());
     } catch {} finally { setLoading(false); }
   };
+
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { fetchTeams(); }, []);
 
   const fetchMembers = async (teamId: string) => {
     setMembersLoading(true);
@@ -95,6 +100,7 @@ export default function TeamPage() {
 
   if (selectedTeam) {
     return (
+      <ErrorBoundary>
       <div className="space-y-8">
         <button onClick={() => setSelectedTeam(null)} className="flex items-center gap-2 text-sm text-muted-foreground hover:text-white transition-colors">
           <ArrowLeft className="w-4 h-4" /> Back to Teams
@@ -128,7 +134,7 @@ export default function TeamPage() {
           </div>
           {show3DViz ? (
             <div className="h-[400px] rounded-xl overflow-hidden">
-              <TeamVisualization3D members={members} onSelectMember={(m: any) => setSelectedMember(m)} />
+              <TeamVisualization3D members={members} onSelectMember={(m) => setSelectedMember(m as MemberWithUser)} />
             </div>
           ) : membersLoading ? (
             <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 animate-spin text-primary" /></div>
@@ -162,6 +168,16 @@ export default function TeamPage() {
           )}
         </Card>
 
+        <ActivityFeed
+          activities={members.map((m) => ({
+            id: m.id,
+            user: { name: m.user_name || m.user_email || "Unknown" },
+            action: m.role === "owner" ? "created the team" : "joined the team",
+            target: selectedTeam?.name,
+            timestamp: m.joined_at,
+          }))}
+        />
+
         <Dialog open={!!selectedMember} onOpenChange={(open) => !open && setSelectedMember(null)}>
           <DialogContent className="bg-background/95 backdrop-blur-2xl border border-white/10 rounded-3xl">
             <DialogHeader>
@@ -187,10 +203,12 @@ export default function TeamPage() {
           </DialogContent>
         </Dialog>
       </div>
-    );
+    </ErrorBoundary>
+  );
   }
 
   return (
+    <ErrorBoundary>
     <div className="space-y-8">
       <div className="flex items-center justify-between">
         <div>
@@ -203,16 +221,16 @@ export default function TeamPage() {
       </div>
 
       {loading ? (
-        <div className="flex justify-center py-20"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>
+        <DashboardSkeleton count={3} />
       ) : teams.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-20 text-center">
-          <Users className="w-16 h-16 text-muted-foreground/30 mb-4" />
-          <p className="text-lg font-bold text-muted-foreground/50">No teams yet</p>
-          <p className="text-sm text-muted-foreground/30 mt-1">Create a team to collaborate</p>
-          <Button onClick={() => setModalOpen(true)} className="mt-6 rounded-full px-6 font-bold uppercase text-[10px] tracking-widest">
-            <Plus className="w-4 h-4 mr-2" /> Create Team
-          </Button>
-        </div>
+        <GenericEmptyState
+          icon={<Users className="h-8 w-8 text-primary/50" />}
+          title="No teams yet"
+          description="Create a team to collaborate with your crew."
+          actionLabel="Create Team"
+          onAction={() => setModalOpen(true)}
+          fullPage
+        />
       ) : (
         <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           <AnimatePresence>
@@ -248,5 +266,6 @@ export default function TeamPage() {
         </DialogContent>
       </Dialog>
     </div>
+    </ErrorBoundary>
   );
 }

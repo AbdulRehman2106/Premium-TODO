@@ -4,12 +4,19 @@ import React, { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Trash2, Edit2, Plus, Filter, ArrowUpDown, BookmarkPlus, LayoutGrid, List } from "lucide-react";
+import { Trash2, Edit2, Plus, Filter, ArrowUpDown, BookmarkPlus, LayoutGrid, List, FileDown, MessageSquare, Upload } from "lucide-react";
 import { useTaskStore, Task } from "@/stores/taskStore";
 import { useUIStore } from "@/stores/uiStore";
 import { format, isPast, parseISO } from "date-fns";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { NewTaskModal } from "@/components/shared/NewTaskModal";
+import { TiltCard } from "@/components/shared/TiltCard";
+import { TaskComments } from "@/components/shared/TaskComments";
+import { DataImport } from "@/components/shared/DataImport";
+import { PrioritizationPanel } from "@/components/dashboard/PrioritizationPanel";
+import dynamic from "next/dynamic";
+const Kanban3DOverlay = dynamic(() => import("@/components/three/Kanban3DOverlay").then((m) => m.Kanban3DOverlay), { ssr: false });
+import { exportTasksPDF, exportTasksCSV } from "@/lib/export";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -25,6 +32,10 @@ export default function TasksPage() {
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [priorityFilter, setPriorityFilter] = useState<string>("all");
+  const [openComments, setOpenComments] = useState<string | null>(null);
+  const [selectedTasks, setSelectedTasks] = useState<Set<string>>(new Set());
+  const [activeKanbanCol, setActiveKanbanCol] = useState<string | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
   const [manageDialogOpen, setManageDialogOpen] = useState(false);
   const [savedFilterName, setSavedFilterName] = useState("");
@@ -170,7 +181,7 @@ export default function TasksPage() {
           {/* Sort controls */}
           <div className="flex items-center gap-2 glass px-4 py-2 rounded-full border-white/5">
             <ArrowUpDown className="h-3 w-3 text-primary" />
-            <Select value={sortBy} onValueChange={(v: any) => setSortBy(v)}>
+            <Select value={sortBy} onValueChange={(v) => setSortBy(v as "title" | "priority" | "date")}>
               <SelectTrigger className="w-[120px] bg-transparent border-none h-8 text-[10px] font-bold uppercase tracking-widest focus:ring-0">
                 <SelectValue placeholder="Sort" />
               </SelectTrigger>
@@ -370,6 +381,15 @@ export default function TasksPage() {
           )}
 
           <Button
+            variant="outline"
+            className="rounded-full h-10 px-4 font-bold uppercase text-[10px] tracking-widest border-white/10"
+            onClick={() => setImportOpen(!importOpen)}
+            aria-label="Import tasks"
+          >
+            <Upload className="h-4 w-4 mr-2" /> Import
+          </Button>
+
+          <Button
             variant="destructive"
             className="rounded-full h-10 px-6 font-bold uppercase text-[10px] tracking-widest shadow-lg shadow-red-500/20"
             onClick={deleteAllTasks}
@@ -392,8 +412,26 @@ export default function TasksPage() {
             {viewMode === "list" ? <LayoutGrid className="h-4 w-4 mr-2" /> : <List className="h-4 w-4 mr-2" />}
             {viewMode === "list" ? "3D View" : "List View"}
           </Button>
+
+          {/* Export buttons */}
+          {tasks.length > 0 && (
+            <div className="flex items-center gap-1">
+              <Button variant="ghost" size="sm" onClick={() => exportTasksCSV(tasks)} className="rounded-full h-10 px-3" title="Export CSV">
+                <FileDown className="w-4 h-4" />
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => exportTasksPDF(tasks)} className="rounded-full h-10 px-3" title="Export PDF">
+                <FileDown className="w-4 h-4 text-primary" />
+              </Button>
+            </div>
+          )}
         </div>
       </div>
+
+      {importOpen && (
+        <DataImport onComplete={() => { useTaskStore.getState().fetchTasks(); }} />
+      )}
+
+      <PrioritizationPanel />
 
       {viewMode === "3d" ? (
         <div className="h-[600px] rounded-3xl overflow-hidden border border-white/10">
@@ -401,11 +439,15 @@ export default function TasksPage() {
         </div>
       ) : (
         <>
+          <Kanban3DOverlay activeCol={activeKanbanCol} />
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 items-start">
             {(["todo", "pending", "done", "expired"] as const).map((col) => (
-              <div key={col} className="space-y-6">
+              <div key={col} className="space-y-6"
+                onMouseEnter={() => setActiveKanbanCol(col)}
+                onMouseLeave={() => setActiveKanbanCol(null)}
+              >
                 <div className="flex items-center justify-between px-2">
-                  <h3 className="font-black uppercase italic tracking-widest text-sm opacity-50 flex items-center gap-3">
+                  <h3 className={`font-black uppercase italic tracking-widest text-sm flex items-center gap-3 ${activeKanbanCol === col ? 'opacity-100' : 'opacity-50'}`}>
                     {columnTitles[col]}
                     <div className="h-1 w-1 rounded-full bg-primary" />
                   </h3>
@@ -416,7 +458,8 @@ export default function TasksPage() {
 
                 <div className="space-y-4">
                   {displayColumns[col].map((task) => (
-                    <Card key={task.id} className="rounded-2xl p-6 bg-gradient-to-br from-primary/10 via-secondary/5 to-accent/5 border border-white/10 shadow-xl hover:border-primary/50 transition-all group relative overflow-hidden">
+                    <TiltCard key={task.id}>
+                    <Card className="rounded-2xl p-6 bg-gradient-to-br from-primary/10 via-secondary/5 to-accent/5 border border-white/10 shadow-xl hover:border-primary/50 transition-all group relative overflow-hidden">
                       {/* Priority Bar */}
                       <div className={`absolute left-0 top-0 w-1 h-full bg-primary opacity-20 group-hover:opacity-100 transition-opacity ${
                         task.priority === 'urgent' ? 'bg-red-500 opacity-100' :
@@ -425,18 +468,35 @@ export default function TasksPage() {
                       }`} />
 
                       <div className="flex justify-between items-start mb-4">
-                        <h4 className="font-bold text-lg tracking-tight group-hover:text-primary transition-colors leading-tight">{task.title}</h4>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={selectedTasks.has(task.id)}
+                            onChange={(e) => {
+                              const next = new Set(selectedTasks);
+                              e.target.checked ? next.add(task.id) : next.delete(task.id);
+                              setSelectedTasks(next);
+                            }}
+                            className="accent-primary rounded h-4 w-4 opacity-0 group-hover:opacity-100 transition-opacity"
+                            onClick={(e) => e.stopPropagation()}
+                          />
+                          <h4 className="font-bold text-lg tracking-tight group-hover:text-primary transition-colors leading-tight">{task.title}</h4>
+                        </div>
                         <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                          <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-primary/10 hover:text-primary rounded-lg" onClick={() => handleEdit(task.id)}>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-primary/10 hover:text-primary rounded-lg" onClick={() => setOpenComments(openComments === task.id ? null : task.id)} aria-label="Toggle comments">
+                            <MessageSquare className="h-4 w-4" />
+                          </Button>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-primary/10 hover:text-primary rounded-lg" onClick={() => handleEdit(task.id)} aria-label="Edit task">
                             <Edit2 className="h-4 w-4" />
                           </Button>
-                          <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-red-500/10 hover:text-red-500 rounded-lg" onClick={() => deleteTask(task.id)}>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-red-500/10 hover:text-red-500 rounded-lg" onClick={() => deleteTask(task.id)} aria-label="Delete task">
                             <Trash2 className="h-4 w-4" />
                           </Button>
                         </div>
                       </div>
 
                       <p className="text-sm text-muted-foreground line-clamp-3 mb-6 font-medium leading-relaxed">{task.description}</p>
+                      <TaskComments taskId={task.id} open={openComments === task.id} />
 
                       <div className="flex items-center justify-between mt-auto pt-4 border-t border-white/5">
                         <div className="flex flex-col gap-0.5">
@@ -448,6 +508,7 @@ export default function TasksPage() {
                         </Badge>
                       </div>
                     </Card>
+                    </TiltCard>
                   ))}
 
                   {displayColumns[col].length === 0 && (
@@ -459,6 +520,33 @@ export default function TasksPage() {
               </div>
             ))}
           </div>
+
+          {/* ─── Bulk Action Bar ─── */}
+          {selectedTasks.size > 0 && (
+            <div className="sticky bottom-6 z-50 flex items-center justify-center">
+              <div className="glass rounded-full px-6 py-3 border border-white/10 flex items-center gap-4 shadow-2xl">
+                <span className="text-xs font-bold">{selectedTasks.size} selected</span>
+                <Button size="sm" variant="destructive" className="rounded-full h-8 text-[10px]" onClick={() => {
+                  selectedTasks.forEach((id) => deleteTask(id));
+                  setSelectedTasks(new Set());
+                }}>
+                  <Trash2 className="h-3 w-3 mr-1" /> Delete
+                </Button>
+                <Button size="sm" className="rounded-full h-8 text-[10px]" onClick={() => {
+                  selectedTasks.forEach((id) => {
+                    const t = tasks.find(t => t.id === id);
+                    if (t && t.status !== 'done') useTaskStore.getState().editTask(id, { status: 'done' as const });
+                  });
+                  setSelectedTasks(new Set());
+                }}>
+                  Mark Done
+                </Button>
+                <Button size="sm" variant="ghost" className="rounded-full h-8 text-[10px]" onClick={() => setSelectedTasks(new Set())}>
+                  Clear
+                </Button>
+              </div>
+            </div>
+          )}
 
           {/* ─── Load More ─── */}
           {hasMore && (

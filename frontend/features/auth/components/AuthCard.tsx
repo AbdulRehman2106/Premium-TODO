@@ -28,7 +28,19 @@ const fadeUp = {
 };
 
 // ─── Magnetic button component (#4) ───
-function MagneticButton({ children, className, onClick, disabled, type }: any) {
+function MagneticButton({
+  children,
+  className,
+  onClick,
+  disabled,
+  type,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  onClick?: () => void;
+  disabled?: boolean;
+  type?: "button" | "submit";
+}) {
   const ref = useRef<HTMLButtonElement>(null);
   const x = useMotionValue(0);
   const y = useMotionValue(0);
@@ -129,7 +141,7 @@ function PasswordStrength({ password }: { password: string }) {
 }
 
 // ─── Animated field focus glow (#3) ───
-function GlowInput({ icon: Icon, label, id, type, value, onChange, placeholder, error, ...props }: { icon?: any; label: string; id: string; type?: string; value: string; onChange: (e: React.ChangeEvent<HTMLInputElement>) => void; placeholder?: string; error?: string; [key: string]: any }) {
+function GlowInput({ icon: Icon, label, id, type, value, onChange, placeholder, error, ...props }: { icon?: React.ComponentType<{ className?: string }>; label: string; id: string; type?: string; value: string; onChange: (e: React.ChangeEvent<HTMLInputElement>) => void; placeholder?: string; error?: string; [key: string]: unknown }) {
   const [focused, setFocused] = useState(false);
   return (
     <motion.div className="space-y-2" variants={fadeUp}>
@@ -221,7 +233,7 @@ function TypingParticles({ active }: { active: boolean }) {
             <motion.div
               key={i}
               initial={{ y: 0, opacity: 0.8 }}
-              animate={{ y: -8 - Math.random() * 8, opacity: 0 }}
+              animate={{ y: -8 - (i % 4) * 2.6, opacity: 0 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.6 + i * 0.08, repeat: Infinity, repeatDelay: 0.2 }}
               className="w-1 h-1 rounded-full bg-primary"
@@ -234,7 +246,7 @@ function TypingParticles({ active }: { active: boolean }) {
 }
 
 // ─── AUTH OPTIONS BUTTONS (#12) ───
-function AuthOption({ icon: Icon, label, href }: { icon: any; label: string; href: string }) {
+function AuthOption({ icon: Icon, label, href }: { icon: React.ComponentType<{ className?: string }>; label: string; href: string }) {
   return (
     <a href={href}
       className="flex items-center justify-center gap-3 w-full rounded-full h-12 font-bold uppercase text-[10px] tracking-widest border border-white/10 bg-white/5 hover:bg-white/10 transition-all"
@@ -282,7 +294,7 @@ export default function AuthCard({ mode }: AuthCardProps) {
   const [showConfirm, setShowConfirm] = useState(false);
   const [shakeKey, setShakeKey] = useState(0);
   const [isTyping, setIsTyping] = useState(false);
-  let typingTimer: ReturnType<typeof setTimeout>;
+  const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Form fields
   const [username, setUsername] = useState("");
@@ -450,7 +462,7 @@ export default function AuthCard({ mode }: AuthCardProps) {
                   {/* Email (#1) — shimmer particles on type */}
                   <div className="relative">
                     <GlowInput icon={Mail} label="Email" id="email" type="email" value={email}
-                      onChange={(e) => { setEmail(e.target.value); setIsTyping(true); clearTimeout(typingTimer); typingTimer = setTimeout(() => setIsTyping(false), 1000); }}
+                      onChange={(e) => { setEmail(e.target.value); setIsTyping(true); if (typingTimer.current) clearTimeout(typingTimer.current); typingTimer.current = setTimeout(() => setIsTyping(false), 1000); }}
                       placeholder="you@example.com" required />
                     <TypingParticles active={isTyping && !!email} />
                   </div>

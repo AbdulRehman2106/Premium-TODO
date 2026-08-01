@@ -4,11 +4,12 @@ import React, { useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { useTaskStore } from "@/stores/taskStore";
 import { subDays, parseISO, isAfter, isValid, startOfDay } from "date-fns";
-import { Download, Share2, FileText } from "lucide-react";
+import { Share2, FileText, Table2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import Analytics3D from "@/components/three/Analytics3D";
+import { exportTasksCSV } from "@/lib/export";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import Analytics3D from "@/components/three/Analytics3D";
 
 export default function AnalyticsPage() {
   const { tasks } = useTaskStore();
@@ -65,7 +66,7 @@ export default function AnalyticsPage() {
     });
 
     // Summary
-    const finalY = (doc as any).lastAutoTable.finalY + 10;
+    const finalY = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 10;
     doc.setFontSize(10);
     doc.setTextColor(150);
     doc.text("Architecting the future of human output // Powered by 3D Core.", 14, finalY);
@@ -82,12 +83,19 @@ export default function AnalyticsPage() {
         </div>
         
         <div className="flex items-center gap-3">
-            <Button 
+            <Button
+                onClick={() => exportTasksCSV(tasks, "taskforge_analytics")}
+                className="glow-button rounded-full px-6 h-12 bg-white/5 border border-white/10 text-white font-black uppercase text-[10px] tracking-[0.2em] hover:bg-white/10 transition-all"
+            >
+                <Table2 className="w-4 h-4 mr-2" />
+                CSV
+            </Button>
+            <Button
                 onClick={handleExportPDF}
                 className="glow-button rounded-full px-8 h-12 bg-white/5 border border-white/10 text-white font-black uppercase text-[10px] tracking-[0.2em] hover:bg-white/10 transition-all"
             >
                 <FileText className="w-4 h-4 mr-2" />
-                Export Intelligence (PDF)
+                PDF
             </Button>
             <Button variant="ghost" size="icon" className="h-12 w-12 rounded-full border border-white/5 hover:bg-white/5 text-gray-500">
                 <Share2 className="w-4 h-4" />
