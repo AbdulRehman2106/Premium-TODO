@@ -100,9 +100,17 @@ UPLOAD_DIR = "uploads"
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 app.mount(f"/{UPLOAD_DIR}", StaticFiles(directory=UPLOAD_DIR), name=UPLOAD_DIR)
 
+# CORS: comma-separated origins via CORS_ORIGIN env var.
+# Set CORS_ORIGIN on the HF Space to your real frontend URL (e.g. Vercel app).
+_DEFAULT_ORIGINS = [
+    "http://localhost:3000",
+    "https://abdul18-premium-todo-backend.hf.space",
+]
+_cors_origins = os.getenv("CORS_ORIGIN", "").split(",") if os.getenv("CORS_ORIGIN") else []
+_cors_origins = [o.strip() for o in _cors_origins if o.strip()] or _DEFAULT_ORIGINS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[os.getenv("CORS_ORIGIN", "http://localhost:3000")],
+    allow_origins=_cors_origins,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "X-API-Key", "Accept", "Origin"],
